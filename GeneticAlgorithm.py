@@ -27,23 +27,17 @@ class Individual:
     def id(self):
         return self._id
 
-    def get_fitness(self):
-        return self._fitness
-
-    def get_attr(self):
-        return self._attr
-
     def fitness_function(self):
         self._fitness = sum(self._attr)
         time.sleep(1)
 
     def mutation(self):
+        min_val, max_val = self._min_max_val
         for i in range(len(self._attr)):
             if random.random() < self._mutation_rate:
-                new_value = random.randint(self._min_max_val[0], self._min_max_val[1])
-                while new_value in self._attr:
-                    new_value = random.randint(self._min_max_val[0], self._min_max_val[1])
-                self._attr[i] = new_value
+                choices = [v for v in range(min_val, max_val + 1) if v not in self._attr]
+                if choices:
+                    self._attr[i] = random.choice(choices)
 
 class Population:
     def __init__(self, num_individuals, chromosome_size, min_max_val, mutation_rate, random_seed):
@@ -57,7 +51,7 @@ class Population:
     def _create_individuals(self, random_seed):
         random.seed(random_seed)
         individuals = []
-        possible_values = list(range(self._min_max_val[1] + 1))
+        possible_values = list(range(self._min_max_val[0], self._min_max_val[1] + 1))
 
         for index in range(self._num_individuals):
             random.shuffle(possible_values)
@@ -79,18 +73,8 @@ class Population:
         for i in range(0, self._num_individuals - 1, 2):
             attr_ind1 = self._individuals[i].attr[:self._chromosome_size // 2]
             attr_ind2 = self._individuals[i + 1].attr[self._chromosome_size // 2:]
-            new_attr = attr_ind1 + attr_ind2
-
-            if len(new_attr) > self._chromosome_size:
-                new_attr = new_attr[:self._chromosome_size]
-
-            new_attr = self._resolve_duplicates(new_attr)
+            new_attr = self._resolve_duplicates(attr_ind1 + attr_ind2)
             new_attrs.append(new_attr)
-
-        # Handle the last individual if the population size is odd
-        if self._num_individuals % 2 == 1:
-            last_individual = self._individuals[-1]
-            new_attrs.append(self._resolve_duplicates(last_individual.attr + last_individual.attr))
 
         for i in range(self._num_individuals // 2):
             self._individuals[-(i + 1)].attr = new_attrs[i]
@@ -104,20 +88,24 @@ class Population:
 
     def list_individuals(self):
         self.rank_individuals()
-        for idx, ind in enumerate(self._individuals):
+        for ind in self._individuals:
             print(f"Individual {ind.id}:")
             print(f"Attributes: {ind.attr}")
             print(f"Fitness: {ind.fitness}")
             print()
 
     def apply_mutation(self):
-        with concurrent.futures.ThreadPoolExecutor() as executor:
-            futures = [executor.submit(individual.mutation) for individual in self._individuals]
-            concurrent.futures.wait(futures)
+        # Sequential: threads would consume the shared RNG in random order and break seed reproducibility.
+        for individual in self._individuals:
+            individual.mutation()
 
 
 class GeneticAlgorithm:
     def __init__(self, num_individuals, chromosome_size, min_max_val, mutation_rate, random_seed, threads):
+        # Genes are unique, so the value range must fit the whole chromosome.
+        if chromosome_size > min_max_val[1] - min_max_val[0] + 1:
+            raise ValueError("chromosome_size cannot exceed the number of values in min_max_val")
+
         self._num_individuals = num_individuals
         self._chromosome_size = chromosome_size
         self._min_max_val = min_max_val
@@ -131,7 +119,7 @@ class GeneticAlgorithm:
 
     def evaluate_population(self):
         if self._threads:
-             with concurrent.futures.ThreadPoolExecutor() as executor: 
+            with concurrent.futures.ThreadPoolExecutor() as executor:
                 futures = [executor.submit(individual.fitness_function) for individual in self._population._individuals]
                 concurrent.futures.wait(futures)
         else:
@@ -149,7 +137,7 @@ class GeneticAlgorithm:
     def run(self, generations):
         start_total_time = time.time()
         
-        print(f"Initial population:")
+        print("Initial population:")
         self.evaluate_population()
         self._population.list_individuals()
 
@@ -164,14 +152,14 @@ class GeneticAlgorithm:
             
             end_time = time.time()
             minutes, seconds, milliseconds = self.calc_time(start_time, end_time)
-            print(f"\nTotal time gen {i}: {minutes} minutes, {seconds} seconds, and {milliseconds} milliseconds")
+            print(f"\nTotal time gen {i+1}: {minutes} minutes, {seconds} seconds, and {milliseconds} milliseconds")
 
         end_total_time = time.time()
         minutes, seconds, milliseconds = self.calc_time(start_total_time, end_total_time)
         print(f"\nTotal time: {minutes} minutes, {seconds} seconds, and {milliseconds} milliseconds")
         print("\nBest individual:")
-        print(f"Attributes: {self._population._best_individual.get_attr()}")
-        print(f"Fitness: {self._population._best_individual.get_fitness()}")
+        print(f"Attributes: {self._population._best_individual.attr}")
+        print(f"Fitness: {self._population._best_individual.fitness}")
         print()
 
 

@@ -58,31 +58,31 @@ Este código em Python define um algoritmo genético para otimizar uma populaç�
 
 ## Classes
 
-### Indivíduo
+### Individual
 Representa um indivíduo na população. Ele contém os seguintes atributos:
 - `attr`: Atributos do indivíduo
-- `aptidão`: Valor de aptidão do indivíduo
+- `fitness`: Valor de aptidão do indivíduo
 - `id`: Identificador do indivíduo
 - `min_max_val`: Valores mínimos e máximos para atributos
-- `taxa_mutação`: Taxa de mutação
+- `mutation_rate`: Taxa de mutação
 
-O método `mutação` introduz mudanças aleatórias nos atributos do indivíduo.
+O método `mutation` introduz mudanças aleatórias nos atributos do indivíduo.
 
-### População
+### Population
 Representa uma coleção de indivíduos. A população é inicializada com os seguintes parâmetros:
 - `num_individuals`: Número de indivíduos
-- `tamanho_cromossomo`: Tamanho do cromossomo
+- `chromosome_size`: Tamanho do cromossomo
 - `min_max_val`: Valores mínimos e máximos para atributos
-- `taxa_mutação`: Taxa de mutação
+- `mutation_rate`: Taxa de mutação
 - `random_seed`: Semente aleatória para reprodutibilidade
 
 A população passa por seleção, cruzamento e mutação durante cada geração.
 
-### Algoritmo Genético
+### GeneticAlgorithm
 Gerencia o processo global do algoritmo genético. Ele realiza as seguintes tarefas:
 - Cria uma população com parâmetros especificados
 - Define uma função de aptidão que avalia os atributos de um indivíduo
-- O método `executar` orquestra a execução de várias gerações, permitindo que a população evolua para soluções potencialmente melhores.
+- O método `run` orquestra a execução de várias gerações, permitindo que a população evolua para soluções potencialmente melhores.
 - `threads`: Indica se deve usar multi-threading para avaliação de aptidão (Verdadeiro ou Falso).
 
 ## Execução
@@ -95,7 +95,7 @@ Gerencia o processo global do algoritmo genético. Ele realiza as seguintes tare
    - Semente aleatória para reprodutibilidade
    - Número de gerações
 
-2. Uma instância de `AlgoritmoGenético` é criada com os parâmetros especificados e é executada pelo número especificado de gerações.
+2. Uma instância de `GeneticAlgorithm` é criada com os parâmetros especificados e é executada pelo número especificado de gerações.
 
 3. Durante cada geração, o algoritmo realiza as seguintes etapas:
    - Avalia a aptidão de cada indivíduo usando a função de aptidão definida
